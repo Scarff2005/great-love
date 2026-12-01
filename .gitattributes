@@ -1,0 +1,7 @@
+# Keep the test suite counted as Python in GitHub's language breakdown.
+# Without this, linguist can treat test paths as documentation and leave
+# the repository labelled as a front-end project.
+backend/tests/** linguist-detectable=true
+
+# The frontend lockfile is generated. It should not outweigh the source.
+frontend/package-lock.json linguist-generated=true
