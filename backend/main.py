@@ -1,10 +1,19 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import ollama
 
 from database import engine, Base, SessionLocal
 from models import Memory
+
+
+ALLOWED_CATEGORIES = {
+    "personal",
+    "education",
+    "preference",
+    "project",
+    "general",
+}
 
 
 app = FastAPI()
@@ -266,9 +275,22 @@ Do not use markdown.
 
     category, memory = result.split("|", 1)
 
+    category = category.strip().lower()
+    memory = memory.strip()
+
+    # The model is asked for one of five categories and usually complies.
+    # When it does not, the memory is still worth keeping, so it lands in
+    # general rather than being thrown away or stored under an invented
+    # category that nothing else knows how to query.
+    if category not in ALLOWED_CATEGORIES:
+        category = "general"
+
+    if not memory:
+        return None
+
     return {
-        "category": category.strip(),
-        "memory": memory.strip()
+        "category": category,
+        "memory": memory,
     }
 
 
@@ -394,6 +416,12 @@ def remove_memory(memory_id: int):
 
 @app.post("/chat")
 def chat(request: ChatRequest):
+
+    if not request.messages:
+        raise HTTPException(
+            status_code=400,
+            detail="messages must contain at least one message",
+        )
 
     latest_user_message = request.messages[-1].content
 
